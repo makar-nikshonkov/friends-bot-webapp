@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Новое событие</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #ffffff);
+      --text: var(--tg-theme-text-color, #000000);
+      --hint: var(--tg-theme-hint-color, #999999);
+      --section-bg: var(--tg-theme-secondary-bg-color, #f1f1f1);
+      --accent: var(--tg-theme-button-color, #2481cc);
+      --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+    }
+    h1 { font-size: 20px; margin: 0 0 16px; }
+    label { display: block; font-size: 13px; color: var(--hint); margin: 16px 0 6px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--section-bg);
+      color: var(--text);
+      outline: none;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    .types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .type-btn {
+      padding: 10px 4px;
+      border-radius: 10px;
+      background: var(--section-bg);
+      text-align: center;
+      font-size: 13px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color .15s;
+    }
+    .type-btn .emoji { font-size: 22px; display: block; margin-bottom: 2px; }
+    .type-btn.active { border-color: var(--accent); }
+    .error { color: #e53935; font-size: 13px; margin-top: 6px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <h1>🎉 Новое событие</h1>
+
+  <label>Тип события</label>
+  <div class="types" id="types"></div>
+
+  <label for="title">Название</label>
+  <input id="title" type="text" placeholder="Например: Игра в Catan у Лёхи" maxlength="120" />
+
+  <label for="when">Когда</label>
+  <input id="when" type="datetime-local" />
+
+  <label for="place">Место (необязательно)</label>
+  <input id="place" type="text" placeholder="Бар «У дома», ул. ..." maxlength="120" />
+
+  <label for="desc">Описание (необязательно)</label>
+  <textarea id="desc" placeholder="Детали, что взять с собой и т.д." maxlength="500"></textarea>
+
+  <div class="error" id="error"></div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const TYPES = [
+      { key: "party",      emoji: "🎉", title: "Вечеринка" },
+      { key: "bar",        emoji: "🍺", title: "Бар" },
+      { key: "movie",      emoji: "🎬", title: "Кино" },
+      { key: "boardgames", emoji: "🎲", title: "Настолки" },
+      { key: "hike",       emoji: "🥾", title: "Поход" },
+      { key: "sport",      emoji: "⚽", title: "Спорт" },
+      { key: "food",       emoji: "🍕", title: "Поесть" },
+      { key: "trip",       emoji: "✈️", title: "Поездка" },
+      { key: "other",      emoji: "📌", title: "Другое" },
+    ];
+
+    let selectedType = "party";
+
+    const typesEl = document.getElementById("types");
+    TYPES.forEach(t => {
+      const el = document.createElement("div");
+      el.className = "type-btn" + (t.key === selectedType ? " active" : "");
+      el.dataset.key = t.key;
+      el.innerHTML = `<span class="emoji">${t.emoji}</span>${t.title}`;
+      el.addEventListener("click", () => {
+        selectedType = t.key;
+        document.querySelectorAll(".type-btn").forEach(b => b.classList.remove("active"));
+        el.classList.add("active");
+      });
+      typesEl.appendChild(el);
+    });
+
+    const errorEl = document.getElementById("error");
+
+    tg.MainButton.setText("Создать событие");
+    tg.MainButton.show();
+
+    function submit() {
+      errorEl.textContent = "";
+      const title = document.getElementById("title").value.trim();
+      const when = document.getElementById("when").value;
+      const place = document.getElementById("place").value.trim();
+      const desc = document.getElementById("desc").value.trim();
+
+      if (!title) { errorEl.textContent = "Укажи название события"; return; }
+      if (!when)  { errorEl.textContent = "Укажи дату и время"; return; }
+      if (new Date(when) < new Date()) { errorEl.textContent = "Дата уже в прошлом"; return; }
+
+      const payload = {
+        type_key: selectedType,
+        title: title,
+        event_dt: when,   // формат YYYY-MM-DDTHH:MM
+        place: place,
+        description: desc,
+      };
+      tg.sendData(JSON.stringify(payload));
+    }
+
+    tg.MainButton.onClick(submit);
+  </script>
+</body>
+</html>
